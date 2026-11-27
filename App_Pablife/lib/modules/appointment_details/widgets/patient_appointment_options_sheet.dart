@@ -1,9 +1,10 @@
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../infra/models/professional_appointment_model.dart';
 import '../../../infra/repositories/appointment_repository.dart';
 import '../../../shared/utils/app_snackbar.dart';
 import '../../../shared/utils/consultation_rules.dart';
+import '../../../shared/utils/professional_whatsapp.dart';
+import '../../consultations/consultation_info.dart';
 import '../../consultations/consultation_detail_page.dart';
 import '../../professionals/booking/booking_page.dart';
 
@@ -44,22 +45,12 @@ abstract final class PatientAppointmentOptionsSheet {
     return BookingPage.reschedule(appointment);
   }
 
-  static Future<void> openWhatsApp(
-    ProfessionalAppointmentModel appointment,
-  ) async {
-    final phone = (_professionalUser(appointment)?['phone']?.toString() ?? '')
-        .replaceAll(RegExp(r'\D'), '');
-    if (phone.isEmpty) {
-      AppSnackbar.to.show('Telefone do profissional não disponível.');
-      return;
-    }
-    final whatsappPhone = phone.startsWith('55') ? phone : '55$phone';
-    final launched = await launchUrl(
-      Uri.parse('https://wa.me/$whatsappPhone'),
-      mode: LaunchMode.externalApplication,
-    );
-    if (!launched) {
-      AppSnackbar.to.show('Não foi possível abrir o WhatsApp.');
-    }
-  }
+  /// Só para quem tem plano: o número vem do banco.
+  static Future<void> openWhatsApp(ProfessionalAppointmentModel appointment) =>
+      ProfessionalWhatsApp.open(
+        professionalUserId: appointment.professionalUserId,
+        professionalName: _professionalUser(
+          appointment,
+        )?['full_name']?.toString(),
+      );
 }

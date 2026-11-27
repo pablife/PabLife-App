@@ -448,9 +448,6 @@ class ProfessionalRepository extends StrautilsTryThis {
           tb_users:tb_users!inner(
             id,
             full_name,
-            email,
-            phone,
-            cpf_document,
             image_url,
             terms_accepted,
             role,

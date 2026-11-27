@@ -1,4 +1,6 @@
 import 'dart:collection';
+import '../../shared/utils/professional_whatsapp.dart';
+import '../consultations/consultation_info.dart';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -198,6 +200,12 @@ class AppointmentDetailsController extends GetxController
   }
 
   Future<void> openWhatsApp() async {
+    // Paciente falando com o profissional: só com plano (número vem do banco).
+    if (isPatient) {
+      return ProfessionalWhatsApp.open(
+        professionalUserId: appointment!.professionalUserId,
+      );
+    }
     final rawPhone = appointment!.patientPhone;
     if (rawPhone == null || rawPhone.trim().isEmpty) {
       AppSnackbar.to.show(

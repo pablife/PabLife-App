@@ -56,8 +56,7 @@ class AppointmentRepository extends StrautilsTryThis {
               user:tb_users!inner(
                 id,
                 full_name,
-                image_url,
-                phone
+                image_url
               )
             )
           ''')
@@ -380,8 +379,7 @@ class AppointmentRepository extends StrautilsTryThis {
               user:tb_users!inner(
                 id,
                 full_name,
-                image_url,
-                phone
+                image_url
               )
             )
           ''')
@@ -493,8 +491,7 @@ class AppointmentRepository extends StrautilsTryThis {
               user:tb_users!inner(
                 id,
                 full_name,
-                image_url,
-                phone
+                image_url
               )
             )
           ''')
@@ -664,8 +661,7 @@ class AppointmentRepository extends StrautilsTryThis {
               user:tb_users!inner(
                 id,
                 full_name,
-                image_url,
-                phone
+                image_url
               )
             )
           ''')
@@ -727,8 +723,7 @@ class AppointmentRepository extends StrautilsTryThis {
               user:tb_users!inner(
                 id,
                 full_name,
-                image_url,
-                phone
+                image_url
               )
             )
           ''')
