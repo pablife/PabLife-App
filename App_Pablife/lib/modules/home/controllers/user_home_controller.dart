@@ -14,6 +14,7 @@ import '../../../infra/repositories/user_preferences_repository.dart';
 import '../../../infra/repositories/banner_repository.dart';
 import '../../../infra/services/activity_service.dart';
 import '../../../infra/services/auth_service.dart';
+import '../../../infra/services/home_widgets_service.dart';
 import '../../../infra/services/subscription_service.dart';
 import '../../../shared/mixins/loader_manager.dart';
 import '../../../shared/utils/app_snackbar.dart';
@@ -152,6 +153,7 @@ class UserHomeController extends GetxController with LoaderManagerMixin {
         debugPrint(
           '✅ [UserHome] ${_activeAppointments.length} consultas ativas carregadas',
         );
+        HomeWidgetsService.updateNextConsultation(_activeAppointments);
       } else {
         _activeAppointments = [];
       }

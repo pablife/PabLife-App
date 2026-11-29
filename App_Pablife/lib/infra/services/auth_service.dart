@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/user_model.dart';
 import '../models/user_role.dart';
 import '../repositories/user_repository.dart';
+import 'home_widgets_service.dart';
 import 'notification_service.dart';
 import 'subscription_service.dart';
 
@@ -305,6 +306,7 @@ class AuthService {
 
     try {
       await _clearActiveProfile();
+      await HomeWidgetsService.clear();
       await _client.auth.signOut();
       _currentUser = null;
       _userAccessInfo = null;

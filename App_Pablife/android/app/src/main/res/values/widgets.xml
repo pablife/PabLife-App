@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_next_label">Próxima consulta</string>
+    <string name="widget_next_description">Dia, hora e área da sua próxima consulta.</string>
+    <string name="widget_shortcuts_label">Atalhos PabLife</string>
+    <string name="widget_shortcuts_description">Meu diário, Agendar e Saúde da Mulher.</string>
+</resources>

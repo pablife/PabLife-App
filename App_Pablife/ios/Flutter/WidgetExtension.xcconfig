@@ -1,0 +1,3 @@
+// Versão e número de build do app (gerados pelo flutter build) também para
+// a extensão dos widgets, que precisa ter os mesmos valores do app.
+#include "Generated.xcconfig"

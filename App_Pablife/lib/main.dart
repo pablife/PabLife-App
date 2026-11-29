@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:pablife/firebase_options.dart';
 import 'package:pablife/infra/services/env_service.dart';
+import 'package:pablife/infra/services/home_widgets_service.dart';
 import 'package:pablife/shared/themes/app_palette.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -47,6 +48,7 @@ void main() async {
   }
 
   await AppPalette.restore();
+  await HomeWidgetsService.init();
 
   runApp(const AppWidget());
 }

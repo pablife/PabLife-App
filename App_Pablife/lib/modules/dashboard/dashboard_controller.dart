@@ -3,6 +3,10 @@ import 'package:get/get.dart';
 
 import '../../infra/models/user_role.dart';
 import '../../infra/services/auth_service.dart';
+import '../../infra/services/home_widgets_service.dart';
+import '../appointment_details/widgets/patient_appointment_options_sheet.dart';
+import '../women_health/diary/diary_page.dart';
+import '../women_health/pages/women_health_flow_page.dart';
 import '../auth/entry_visual.dart';
 import '../consultations/rating_prompt.dart';
 import '../home/controllers/user_home_controller.dart';
@@ -31,6 +35,36 @@ class DashboardController extends GetxController with LoaderManagerMixin {
     // Questionário da Saúde da Mulher (conta nova) ou o aviso único.
     EntryVisual.onDashboardReady();
     _askRating(delay: const Duration(seconds: 2));
+    HomeWidgetsService.attach(openFromHomeWidget);
+  }
+
+  @override
+  void onClose() {
+    HomeWidgetsService.detach();
+    super.onClose();
+  }
+
+  /// Toque num widget da tela do celular.
+  Future<void> openFromHomeWidget(Uri uri) async {
+    final professional =
+        AuthService.instance.currentUser?.role == UserRole.professional;
+    switch (WidgetTarget.fromUri(uri)) {
+      case WidgetTarget.consultation:
+        final id = uri.queryParameters['id'] ?? '';
+        if (id.isEmpty || professional) {
+          changeTab(0);
+        } else {
+          await PatientAppointmentOptionsSheet.showById(id);
+        }
+      case WidgetTarget.diary:
+        await DiaryPage.open();
+      case WidgetTarget.book:
+        changeTab(professional ? 0 : 3);
+      case WidgetTarget.womenHealth:
+        await WomenHealthFlowPage.open();
+      case null:
+        break;
+    }
   }
 
   /// Paciente: sessão concluída sem nota abre "Como foi sua consulta?".
