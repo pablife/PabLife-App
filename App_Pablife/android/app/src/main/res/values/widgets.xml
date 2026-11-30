@@ -12,4 +12,6 @@
     <string name="widget_goals_description">A meta em andamento e quantos dias já foram cumpridos.</string>
     <string name="widget_mood_label">Como estou hoje (PABI)</string>
     <string name="widget_mood_description">Toque em um rosto para registrar como você está.</string>
+    <string name="widget_cycle_large_label">Meu ciclo (grande)</string>
+    <string name="widget_cycle_large_description">Fase, próxima menstruação, janela fértil e as próximas 4 semanas. Começa no modo discreto.</string>
 </resources>

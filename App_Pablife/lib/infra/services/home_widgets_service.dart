@@ -27,6 +27,7 @@ abstract final class HomeWidgetsService {
   static const iosPregnancy = 'PabLifeGestacao';
   static const iosGoals = 'PabLifeMetas';
   static const androidCycle = 'com.pablife.app.widgets.CycleWidget';
+  static const androidCycleLarge = 'com.pablife.app.widgets.CycleLargeWidget';
   static const androidPregnancy = 'com.pablife.app.widgets.PregnancyWidget';
   static const androidGoals = 'com.pablife.app.widgets.GoalsWidget';
   static const iosMood = 'PabLifeHumor';
@@ -437,6 +438,7 @@ abstract final class HomeWidgetsService {
     );
     for (final (ios, android) in [
       (iosCycle, androidCycle),
+      (iosCycle, androidCycleLarge),
       (iosPregnancy, androidPregnancy),
       (iosGoals, androidGoals),
       (iosMood, androidMood),

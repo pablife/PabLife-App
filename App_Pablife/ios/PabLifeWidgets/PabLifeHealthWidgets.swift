@@ -183,7 +183,152 @@ struct Bar: View {
 
 // MARK: - Meu ciclo
 
+/// Fases do ciclo, com as mesmas contas do app (estimativas).
+enum CyclePhase {
+  case menstrual, fertile, ovulation, follicular, luteal
+
+  static func of(day: Int, length: Int) -> CyclePhase {
+    let ov = length - 14
+    if day <= 5 { return .menstrual }
+    if day == ov { return .ovulation }
+    if day >= ov - 5 && day <= ov + 1 { return .fertile }
+    return day < ov ? .follicular : .luteal
+  }
+
+  var title: String {
+    switch self {
+    case .menstrual: return "Fase menstrual"
+    case .fertile: return "Janela fértil estimada"
+    case .ovulation: return "Ovulação estimada"
+    case .follicular: return "Fase folicular"
+    case .luteal: return "Fase lútea"
+    }
+  }
+
+  var color: Color? {
+    switch self {
+    case .menstrual: return Color(red: 1, green: 142 / 255, blue: 207 / 255)
+    case .fertile: return Color(red: 185 / 255, green: 179 / 255, blue: 1)
+    case .ovulation: return Color(red: 141 / 255, green: 132 / 255, blue: 240 / 255)
+    default: return nil
+    }
+  }
+}
+
+private let monthNames = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+
+private func shortDay(_ d: Date) -> String {
+  let c = Calendar.current.dateComponents([.day, .month], from: d)
+  return "\(c.day ?? 1) \(monthNames[(c.month ?? 1) - 1])"
+}
+
+/// Ciclo maior: fase, próxima menstruação e janela fértil; no tamanho
+/// grande, também as próximas 4 semanas com as fases.
+struct CycleDetails: View {
+  let large: Bool
+  let now: Date
+  let elapsed: Int
+  let length: Int
+
+  var body: some View {
+    let cal = Calendar.current
+    let today = cal.startOfDay(for: now)
+    let day = elapsed % length + 1
+    let next = length - elapsed % length
+    let nextDate = cal.date(byAdding: .day, value: next, to: today) ?? today
+    let ov = cal.date(byAdding: .day, value: -14, to: nextDate) ?? today
+    let fertileStart = cal.date(byAdding: .day, value: -5, to: ov) ?? today
+    let fertileEnd = cal.date(byAdding: .day, value: 1, to: ov) ?? today
+    let phase = CyclePhase.of(day: day, length: length)
+
+    return VStack(alignment: .leading, spacing: 8) {
+      Text("Meu ciclo").font(.caption.bold()).foregroundColor(roseText)
+      HStack(alignment: .top, spacing: 12) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text("Dia \(day)").font(.system(size: 30, weight: .bold)).foregroundColor(plum)
+          Text("de \(length) · \(phase.title)").font(.caption).foregroundColor(plumSoft).lineLimit(2)
+        }
+        Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: 6) {
+          VStack(alignment: .leading, spacing: 0) {
+            Text("Próxima menstruação").font(.caption2).foregroundColor(plumSoft)
+            Text("\(shortDay(nextDate)) · \(next == 1 ? "amanhã" : "em \(next) dias")")
+              .font(.caption.bold()).foregroundColor(plum)
+          }
+          VStack(alignment: .leading, spacing: 0) {
+            Text("Janela fértil").font(.caption2).foregroundColor(plumSoft)
+            Text("\(shortDay(fertileStart)) a \(shortDay(fertileEnd))").font(.caption.bold()).foregroundColor(plum)
+          }
+        }
+      }
+      Bar(fraction: Double(day) / Double(length), fill: pinkBar, track: pinkBar.opacity(0.3))
+      if large {
+        CycleCalendar(today: today, elapsed: elapsed, length: length)
+      }
+      Text("Estimativas a partir dos seus registros.").font(.system(size: 9)).foregroundColor(plumSoft)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+  }
+}
+
+/// 4 semanas (começando na segunda desta semana) com as fases coloridas.
+struct CycleCalendar: View {
+  let today: Date
+  let elapsed: Int
+  let length: Int
+
+  var body: some View {
+    let cal = Calendar.current
+    let weekday = cal.component(.weekday, from: today)  // 1 = domingo
+    let back = (weekday + 5) % 7  // dias desde a segunda
+    let start = cal.date(byAdding: .day, value: -back, to: today) ?? today
+    let headers = ["S", "T", "Q", "Q", "S", "S", "D"]
+
+    return VStack(spacing: 4) {
+      HStack(spacing: 4) {
+        ForEach(0..<7, id: \.self) { i in
+          Text(headers[i]).font(.system(size: 9, weight: .bold)).foregroundColor(plumSoft).frame(maxWidth: .infinity)
+        }
+      }
+      ForEach(0..<4, id: \.self) { w in
+        HStack(spacing: 4) {
+          ForEach(0..<7, id: \.self) { i in
+            let offset = w * 7 + i - back
+            let date = cal.date(byAdding: .day, value: w * 7 + i, to: start) ?? start
+            let e = elapsed + offset
+            let phase: CyclePhase? = e < 0 ? nil : CyclePhase.of(day: e % length + 1, length: length)
+            let isToday = offset == 0
+            Text("\(cal.component(.day, from: date))")
+              .font(.system(size: 11, weight: isToday ? .heavy : .regular))
+              .foregroundColor(plum)
+              .frame(maxWidth: .infinity, minHeight: 20)
+              .background(
+                RoundedRectangle(cornerRadius: 6).fill(phase?.color ?? Color.white.opacity(0.5))
+              )
+              .overlay(
+                RoundedRectangle(cornerRadius: 6).stroke(isToday ? plum : Color.clear, lineWidth: 1.5)
+              )
+          }
+        }
+      }
+      HStack(spacing: 10) {
+        legend(CyclePhase.menstrual.color!, "Menstruação")
+        legend(CyclePhase.fertile.color!, "Fértil")
+        legend(CyclePhase.ovulation.color!, "Ovulação")
+      }
+    }
+  }
+
+  func legend(_ color: Color, _ text: String) -> some View {
+    HStack(spacing: 3) {
+      Circle().fill(color).frame(width: 7, height: 7)
+      Text(text).font(.system(size: 9)).foregroundColor(plumSoft)
+    }
+  }
+}
+
 struct CycleView: View {
+  @Environment(\.widgetFamily) var family
   let entry: HealthEntry
   var body: some View {
     let d = entry.data
@@ -196,6 +341,8 @@ struct CycleView: View {
         MessageView(label: "Meu ciclo", text: "Acompanhe seu ciclo na Saúde da Mulher", color: roseText)
       } else if !d.visible {
         LockedView(label: "Saúde da Mulher", color: roseText)
+      } else if family != .systemSmall {
+        CycleDetails(large: family == .systemLarge, now: entry.date, elapsed: elapsed!, length: d.cycleLength)
       } else {
         let len = d.cycleLength
         let day = elapsed! % len + 1
@@ -219,8 +366,8 @@ struct CycleWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "PabLifeCiclo", provider: HealthProvider()) { CycleView(entry: $0) }
       .configurationDisplayName("Meu ciclo")
-      .description("Dia do ciclo e próxima menstruação. Começa no modo discreto.")
-      .supportedFamilies([.systemSmall])
+      .description("Dia do ciclo, fase, próxima menstruação e janela fértil. Começa no modo discreto.")
+      .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
   }
 }
 

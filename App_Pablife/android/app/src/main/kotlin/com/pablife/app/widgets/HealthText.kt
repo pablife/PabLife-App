@@ -33,14 +33,14 @@ object HealthText {
     fun cycleLength(prefs: SharedPreferences): Int =
         prefs.getString("pab_cycle_len", null)?.toIntOrNull()?.takeIf { it in 15..60 } ?: 28
 
-    data class Cycle(val day: Int, val length: Int, val daysToNext: Int)
+    data class Cycle(val day: Int, val length: Int, val daysToNext: Int, val elapsed: Int)
 
     fun cycle(prefs: SharedPreferences): Cycle? {
         val t = trail(prefs)
         if (t != "cycle" && t != "conceive") return null
         val elapsed = daysSincePeriod(prefs) ?: return null
         val len = cycleLength(prefs)
-        return Cycle(elapsed % len + 1, len, len - elapsed % len)
+        return Cycle(elapsed % len + 1, len, len - elapsed % len, elapsed)
     }
 
     fun nextLabel(c: Cycle) = when (c.daysToNext) {
