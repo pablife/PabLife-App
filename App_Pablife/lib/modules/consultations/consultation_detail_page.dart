@@ -195,7 +195,7 @@ class ConsultationDetailPage extends StatelessWidget {
                           ],
                         ),
                       ),
-                      if (a.professionalPhone.isNotEmpty)
+                      if (a.professionalUserId.isNotEmpty)
                         Tooltip(
                           message: 'Conversar no WhatsApp',
                           child: Material(

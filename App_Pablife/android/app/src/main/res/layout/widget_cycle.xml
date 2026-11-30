@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cycle_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_rose"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/cycle_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Meu ciclo"
+        android:textColor="#A8336F"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <ImageView
+        android:id="@+id/cycle_lock"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginTop="14dp"
+        android:contentDescription="Bloqueado"
+        android:src="@drawable/ic_widget_lock"
+        android:tint="#A8336F"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/cycle_big"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:textColor="#3A1D4F"
+        android:textSize="32sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/cycle_small"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:maxLines="3"
+        android:textColor="#5E4A66"
+        android:textSize="13sp" />
+
+    <ProgressBar
+        android:id="@+id/cycle_bar"
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:layout_marginTop="10dp"
+        android:progressBackgroundTint="#F7C6E1"
+        android:progressTint="#FF8ECF" />
+</LinearLayout>

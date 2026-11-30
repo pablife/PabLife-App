@@ -1,5 +1,5 @@
 import 'package:get/get.dart';
-import 'package:url_launcher/url_launcher.dart';
+import '../../../shared/utils/professional_whatsapp.dart';
 
 import '../../../infra/models/professional_with_user_model.dart';
 import '../../../infra/repositories/professional_repository.dart';
@@ -110,43 +110,8 @@ class ProfessionalDetailsController extends GetxController
     if (result != null) Get.back();
   }
 
-  Future<void> openWhatsApp() async {
-    await _authService.reloadUserAccessInfo();
-    if (!hasActivePlan) {
-      Get.dialog(
-        PremiumLockDialog(
-          message: isInTrial
-              ? 'O contato com profissionais não está disponível durante o período de trial. '
-                    'Assine um plano para entrar em contato!'
-              : 'Você precisa de uma assinatura ativa para entrar em contato com os profissionais. '
-                    'Assine um plano para ter acesso!',
-          contentType: 'Contato',
-          contentTitle: professional.user.fullName,
-        ),
-      );
-      return;
-    }
-
-    final phone = professional.user.phone;
-    if (phone.isEmpty) {
-      AppSnackbar.to.show('Telefone do profissional não disponível');
-      return;
-    }
-
-    final cleanPhone = phone.replaceAll(RegExp(r'[^\d]'), '');
-    final whatsappPhone = cleanPhone.startsWith('55')
-        ? cleanPhone
-        : '55$cleanPhone';
-    final url = Uri.parse('https://wa.me/$whatsappPhone');
-
-    try {
-      if (await canLaunchUrl(url)) {
-        await launchUrl(url, mode: LaunchMode.externalApplication);
-      } else {
-        AppSnackbar.to.show('Não foi possível abrir o WhatsApp.');
-      }
-    } catch (e) {
-      AppSnackbar.to.show('Erro ao abrir WhatsApp: ${e.toString()}');
-    }
-  }
+  Future<void> openWhatsApp() => ProfessionalWhatsApp.open(
+    professionalUserId: professional.user.id ?? '',
+    professionalName: professional.user.fullName,
+  );
 }

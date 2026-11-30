@@ -12,6 +12,9 @@ class GoalViewModel {
   final int? doneDays;
   final int? totalDays;
 
+  /// Id da meta (para o botão "Marcar hoje" do widget).
+  final String? goalId;
+
   GoalViewModel({
     required this.title,
     required this.description,
@@ -20,6 +23,7 @@ class GoalViewModel {
     this.percentage,
     this.doneDays,
     this.totalDays,
+    this.goalId,
   });
 }
 

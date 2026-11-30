@@ -195,7 +195,7 @@ class _WaitingRoomPageState extends State<WaitingRoomPage> {
                         ],
                       ),
                     ),
-                    if (a.professionalPhone.isNotEmpty) ...[
+                    if (a.professionalUserId.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       TextButton.icon(
                         onPressed: () =>

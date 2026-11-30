@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../shared/mixins/loader_manager.dart';
 import '../../shared/utils/app_snackbar.dart';
+import '../../shared/utils/professional_whatsapp.dart';
 import '../../infra/repositories/professional_repository.dart';
 import '../../infra/models/professional_with_user_model.dart';
 import '../../infra/services/auth_service.dart';
@@ -308,52 +308,13 @@ class ProfessionalsController extends GetxController with LoaderManagerMixin {
     if (!showOnlyScheduled) toggleScheduledFilter();
   }
 
-  /// WhatsApp a partir do painel do perfil: como na página de detalhes, só
-  /// para quem tem plano ativo.
-  Future<void> openWhatsAppIfAllowed(
-    ProfessionalWithUserModel professional,
-  ) async {
-    await _authService.reloadUserAccessInfo();
-    if (!hasActivePlan) {
-      Get.dialog(
-        PremiumLockDialog(
-          message: isInTrial
-              ? 'O contato com profissionais não está disponível durante o período de trial. '
-                    'Assine um plano para entrar em contato!'
-              : 'Você precisa de uma assinatura ativa para entrar em contato com os profissionais. '
-                    'Assine um plano para ter acesso!',
-          contentType: 'Contato',
-          contentTitle: professional.user.fullName,
-        ),
+  /// WhatsApp a partir do painel do perfil: só para quem tem plano (o
+  /// número vem do banco, que também confere o plano).
+  Future<void> openWhatsAppIfAllowed(ProfessionalWithUserModel professional) =>
+      ProfessionalWhatsApp.open(
+        professionalUserId: professional.user.id ?? '',
+        professionalName: professional.user.fullName,
       );
-      return;
-    }
-    await _openWhatsApp(professional);
-  }
-
-  Future<void> _openWhatsApp(ProfessionalWithUserModel professional) async {
-    final phone = professional.user.phone;
-    if (phone.isEmpty) {
-      AppSnackbar.to.show('Telefone do profissional não disponível');
-      return;
-    }
-
-    final cleanPhone = phone.replaceAll(RegExp(r'[^\d]'), '');
-    final whatsappPhone = cleanPhone.startsWith('55')
-        ? cleanPhone
-        : '55$cleanPhone';
-    final url = Uri.parse('https://wa.me/$whatsappPhone');
-
-    try {
-      if (await canLaunchUrl(url)) {
-        await launchUrl(url, mode: LaunchMode.externalApplication);
-      } else {
-        AppSnackbar.to.show('Não foi possível abrir o WhatsApp.');
-      }
-    } catch (e) {
-      AppSnackbar.to.show('Erro ao abrir WhatsApp: ${e.toString()}');
-    }
-  }
 
   void openNotifications() {
     Get.toNamed('/notifications');

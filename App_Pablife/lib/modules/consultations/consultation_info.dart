@@ -15,7 +15,9 @@ extension ConsultationInfo on ProfessionalAppointmentModel {
 
   String? get professionalImage => _user?['image_url']?.toString();
 
-  String get professionalPhone => _user?['phone']?.toString() ?? '';
+  /// Id do profissional em tb_users (para o WhatsApp, que vem do banco).
+  String get professionalUserId =>
+      (_user?['id'] ?? professionalData?['user_id'])?.toString() ?? '';
 
   String get professionalRole {
     final type = professionalData?['type'] ?? professionalType;

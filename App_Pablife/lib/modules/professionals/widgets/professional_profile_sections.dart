@@ -193,7 +193,7 @@ class ProfessionalProfileBody extends StatelessWidget {
           ),
           const SizedBox(height: 18),
         ],
-        if (user.phone.isNotEmpty) ...[
+        if ((user.id ?? '').isNotEmpty) ...[
           const _SectionTitle('Contato'),
           const SizedBox(height: 8),
           Material(
