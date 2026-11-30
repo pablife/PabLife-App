@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../infra/repositories/pregnancy_repository.dart';
 import '../../../infra/services/auth_service.dart';
+import '../../../infra/services/home_widgets_service.dart';
 import '../../../shared/utils/app_snackbar.dart';
 import '../women_health_controller.dart';
 import '../women_health_data.dart';
@@ -27,6 +28,17 @@ class PregnancyController extends GetxController {
   bool loaded = false;
 
   String? get _userId => AuthService.instance.currentUser?.id;
+
+  /// Guarda as ilustrações do bebê para o widget "Minha gestação".
+  @override
+  void update([List<Object>? ids, bool condition = true]) {
+    super.update(ids, condition);
+    if (pregnancy == null || weeks.isEmpty) return;
+    HomeWidgetsService.syncBabyImages({
+      for (var w = 8; w <= 40; w += 4)
+        if (weekData(w)?.imageUrl case final url?) w: url,
+    });
+  }
 
   static String dayKey(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-'

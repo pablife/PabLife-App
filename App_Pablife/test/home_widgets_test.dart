@@ -91,4 +91,49 @@ void main() {
       HomeWidgetsService.resetForTest();
     });
   });
+
+  group('etapa 2: ciclo, gestação e metas', () {
+    test(
+      'ciclo/gestação: grava trilha, data e duração (conta é do widget)',
+      () {
+        final d = HomeWidgetsService.healthData(
+          trail: 'cycle',
+          lastPeriod: DateTime(2026, 11, 5),
+          cycleLength: 30,
+        );
+        expect(d[HomeWidgetsService.kTrail], 'cycle');
+        expect(d[HomeWidgetsService.kLastPeriod], '2026-11-05');
+        expect(d[HomeWidgetsService.kCycleLength], '30');
+        final vazio = HomeWidgetsService.healthData(
+          trail: null,
+          lastPeriod: null,
+          cycleLength: 28,
+        );
+        expect(vazio[HomeWidgetsService.kTrail], isNull);
+        expect(vazio[HomeWidgetsService.kLastPeriod], isNull);
+      },
+    );
+
+    test('metas: mostra a primeira ainda não concluída e conta as abertas', () {
+      final d = HomeWidgetsService.goalsData([
+        (title: 'Ler 10 páginas', done: 20, total: 20),
+        (title: 'Beber 2 litros de água', done: 12, total: 20),
+        (title: 'Caminhar', done: null, total: null),
+      ]);
+      expect(d[HomeWidgetsService.kGoalTitle], 'Beber 2 litros de água');
+      expect(d[HomeWidgetsService.kGoalDone], '12');
+      expect(d[HomeWidgetsService.kGoalTotal], '20');
+      expect(d[HomeWidgetsService.kGoalsCount], '2');
+      final nada = HomeWidgetsService.goalsData([]);
+      expect(nada[HomeWidgetsService.kGoalTitle], isNull);
+      expect(nada[HomeWidgetsService.kGoalsCount], '0');
+    });
+
+    test('links novos', () {
+      Uri u(String q) => Uri.parse('pablife://widget?homeWidget&abrir=$q');
+      expect(WidgetTarget.fromUri(u('ciclo')), WidgetTarget.cycle);
+      expect(WidgetTarget.fromUri(u('gestacao')), WidgetTarget.pregnancy);
+      expect(WidgetTarget.fromUri(u('metas')), WidgetTarget.goals);
+    });
+  });
 }

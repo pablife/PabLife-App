@@ -250,5 +250,8 @@ struct PabLifeWidgetsBundle: WidgetBundle {
   var body: some Widget {
     NextConsultationWidget()
     ShortcutsWidget()
+    CycleWidget()
+    PregnancyWidget()
+    GoalsWidget()
   }
 }

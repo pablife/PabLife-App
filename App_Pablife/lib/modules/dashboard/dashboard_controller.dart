@@ -7,6 +7,9 @@ import '../../infra/services/home_widgets_service.dart';
 import '../appointment_details/widgets/patient_appointment_options_sheet.dart';
 import '../women_health/diary/diary_page.dart';
 import '../women_health/pages/women_health_flow_page.dart';
+import '../women_health/pregnancy/my_pregnancy_page.dart';
+import '../women_health/women_health_controller.dart';
+import '../women_health/women_health_data.dart';
 import '../auth/entry_visual.dart';
 import '../consultations/rating_prompt.dart';
 import '../home/controllers/user_home_controller.dart';
@@ -62,6 +65,26 @@ class DashboardController extends GetxController with LoaderManagerMixin {
         changeTab(professional ? 0 : 3);
       case WidgetTarget.womenHealth:
         await WomenHealthFlowPage.open();
+      case WidgetTarget.cycle:
+        final women = Get.isRegistered<WomenHealthController>()
+            ? WomenHealthController.to
+            : null;
+        if (women?.isActive ?? false) {
+          changeTab(0);
+        } else {
+          await WomenHealthFlowPage.open();
+        }
+      case WidgetTarget.pregnancy:
+        final women = Get.isRegistered<WomenHealthController>()
+            ? WomenHealthController.to
+            : null;
+        if (women?.trail == WomenTrail.pregnancy) {
+          await MyPregnancyPage.open();
+        } else {
+          await WomenHealthFlowPage.open();
+        }
+      case WidgetTarget.goals:
+        changeTab(professional ? 0 : 1);
       case null:
         break;
     }

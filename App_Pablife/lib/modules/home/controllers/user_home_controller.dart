@@ -23,6 +23,17 @@ class UserHomeController extends GetxController with LoaderManagerMixin {
   static UserHomeController get to => Get.find<UserHomeController>();
 
   final AuthService _authService = AuthService.instance;
+
+  /// Toda atualização do Dashboard também atualiza o widget "Minhas metas".
+  @override
+  void update([List<Object>? ids, bool condition = true]) {
+    super.update(ids, condition);
+    HomeWidgetsService.syncGoals([
+      for (final g in goalCards)
+        (title: g.title, done: g.doneDays, total: g.totalDays),
+    ]);
+  }
+
   final ActivityService _activityService = ActivityService.instance;
   final ActivityRepository _activityRepository = ActivityRepository();
   final AppointmentRepository _appointmentRepository = AppointmentRepository();
