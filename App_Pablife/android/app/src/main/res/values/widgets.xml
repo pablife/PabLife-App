@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_next_label">Próxima consulta</string>
+    <string name="widget_next_description">Dia, hora e área da sua próxima consulta.</string>
+    <string name="widget_shortcuts_label">Atalhos PabLife</string>
+    <string name="widget_shortcuts_description">Meu diário, Agendar e Saúde da Mulher.</string>
+    <string name="widget_cycle_label">Meu ciclo</string>
+    <string name="widget_cycle_description">Dia do ciclo e próxima menstruação. Começa no modo discreto.</string>
+    <string name="widget_pregnancy_label">Minha gestação</string>
+    <string name="widget_pregnancy_description">Semana, trimestre e ilustração do bebê. Começa no modo discreto.</string>
+    <string name="widget_goals_label">Minhas metas</string>
+    <string name="widget_goals_description">A meta em andamento e quantos dias já foram cumpridos.</string>
+    <string name="widget_mood_label">Como estou hoje (PABI)</string>
+    <string name="widget_mood_description">Toque em um rosto para registrar como você está.</string>
+    <string name="widget_cycle_large_label">Meu ciclo (grande)</string>
+    <string name="widget_cycle_large_description">Fase, próxima menstruação, janela fértil e as próximas 4 semanas. Começa no modo discreto.</string>
+</resources>

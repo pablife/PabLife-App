@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pablife/modules/dashboard/widgets/dashboard_navbar.dart';
 import 'package:get/get.dart';
 
 import '../../infra/repositories/student_repository.dart';
+import '../../infra/services/home_widgets_service.dart';
 import '../../infra/repositories/user_preferences_repository.dart';
 import '../../shared/themes/app_palette.dart';
 import '../../shared/themes/pab_colors.dart';
@@ -169,8 +171,104 @@ class _ToolsSection extends StatelessWidget {
                 style: TextStyle(fontSize: 13, color: PabColors.muted),
               ),
             ),
+            if (!kIsWeb) const _WidgetDiscreetSwitch(),
+            if (!kIsWeb) const _WidgetHealthSwitch(),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Modo discreto dos widgets na tela do celular: a próxima consulta aparece
+/// só como "Você tem um compromisso", sem horário e sem área.
+class _WidgetDiscreetSwitch extends StatefulWidget {
+  const _WidgetDiscreetSwitch();
+
+  @override
+  State<_WidgetDiscreetSwitch> createState() => _WidgetDiscreetSwitchState();
+}
+
+class _WidgetDiscreetSwitchState extends State<_WidgetDiscreetSwitch> {
+  bool _value = false;
+
+  @override
+  void initState() {
+    super.initState();
+    HomeWidgetsService.isDiscreet().then((v) {
+      if (mounted) setState(() => _value = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SwitchListTile(
+      contentPadding: const EdgeInsets.only(right: 4),
+      value: _value,
+      onChanged: (v) {
+        setState(() => _value = v);
+        HomeWidgetsService.setDiscreet(v);
+      },
+      activeThumbColor: PabColors.card,
+      activeTrackColor: PabColors.accent,
+      title: const Text(
+        'Modo discreto nos widgets',
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: PabColors.ink,
+        ),
+      ),
+      subtitle: const Text(
+        'Na tela do celular, a consulta aparece só como "Você tem um compromisso".',
+        style: TextStyle(fontSize: 13, color: PabColors.muted),
+      ),
+    );
+  }
+}
+
+/// Ciclo e gestação nos widgets: desligado no começo, porque é dado de
+/// saúde e a tela do celular pode ser vista por outras pessoas.
+class _WidgetHealthSwitch extends StatefulWidget {
+  const _WidgetHealthSwitch();
+
+  @override
+  State<_WidgetHealthSwitch> createState() => _WidgetHealthSwitchState();
+}
+
+class _WidgetHealthSwitchState extends State<_WidgetHealthSwitch> {
+  bool _value = false;
+
+  @override
+  void initState() {
+    super.initState();
+    HomeWidgetsService.isHealthVisible().then((v) {
+      if (mounted) setState(() => _value = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SwitchListTile(
+      contentPadding: const EdgeInsets.only(right: 4),
+      value: _value,
+      onChanged: (v) {
+        setState(() => _value = v);
+        HomeWidgetsService.setHealthVisible(v);
+      },
+      activeThumbColor: PabColors.card,
+      activeTrackColor: PabColors.accent,
+      title: const Text(
+        'Ciclo e gestação nos widgets',
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: PabColors.ink,
+        ),
+      ),
+      subtitle: const Text(
+        'Desligado, os widgets mostram só "Toque para ver no app".',
+        style: TextStyle(fontSize: 13, color: PabColors.muted),
       ),
     );
   }

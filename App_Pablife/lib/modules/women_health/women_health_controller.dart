@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../infra/models/user_role.dart';
 import '../../infra/repositories/women_health_repository.dart';
 import '../../infra/services/auth_service.dart';
+import '../../infra/services/home_widgets_service.dart';
 import '../../infra/repositories/user_preferences_repository.dart';
 import '../../shared/themes/app_palette.dart';
 import '../../shared/utils/app_snackbar.dart';
@@ -37,6 +38,18 @@ class WomenHealthController extends GetxController {
   bool showBand = true;
 
   bool get isActive => trail != null;
+
+  /// Toda mudança da Saúde da Mulher também atualiza os widgets do celular.
+  @override
+  void update([List<Object>? ids, bool condition = true]) {
+    super.update(ids, condition);
+    HomeWidgetsService.syncHealth(
+      trail: trail?.name,
+      lastPeriod: lastPeriod,
+      cycleLength: cycleLength,
+      todayMood: todayCheckIn,
+    );
+  }
 
   final _loaded = Completer<void>();
 

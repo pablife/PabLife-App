@@ -14,6 +14,7 @@ import '../../../infra/repositories/user_preferences_repository.dart';
 import '../../../infra/repositories/banner_repository.dart';
 import '../../../infra/services/activity_service.dart';
 import '../../../infra/services/auth_service.dart';
+import '../../../infra/services/home_widgets_service.dart';
 import '../../../infra/services/subscription_service.dart';
 import '../../../shared/mixins/loader_manager.dart';
 import '../../../shared/utils/app_snackbar.dart';
@@ -22,6 +23,17 @@ class UserHomeController extends GetxController with LoaderManagerMixin {
   static UserHomeController get to => Get.find<UserHomeController>();
 
   final AuthService _authService = AuthService.instance;
+
+  /// Toda atualização do Dashboard também atualiza o widget "Minhas metas".
+  @override
+  void update([List<Object>? ids, bool condition = true]) {
+    super.update(ids, condition);
+    HomeWidgetsService.syncGoals([
+      for (final g in goalCards)
+        (id: g.goalId, title: g.title, done: g.doneDays, total: g.totalDays),
+    ]);
+  }
+
   final ActivityService _activityService = ActivityService.instance;
   final ActivityRepository _activityRepository = ActivityRepository();
   final AppointmentRepository _appointmentRepository = AppointmentRepository();
@@ -152,6 +164,7 @@ class UserHomeController extends GetxController with LoaderManagerMixin {
         debugPrint(
           '✅ [UserHome] ${_activeAppointments.length} consultas ativas carregadas',
         );
+        HomeWidgetsService.updateNextConsultation(_activeAppointments);
       } else {
         _activeAppointments = [];
       }
@@ -343,6 +356,7 @@ class UserHomeController extends GetxController with LoaderManagerMixin {
         percentage: percentage,
         doneDays: doneDays,
         totalDays: totalDays,
+        goalId: goal.goalId,
       );
     }).toList();
   }
