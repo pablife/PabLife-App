@@ -10,4 +10,6 @@
     <string name="widget_pregnancy_description">Semana, trimestre e ilustração do bebê. Começa no modo discreto.</string>
     <string name="widget_goals_label">Minhas metas</string>
     <string name="widget_goals_description">A meta em andamento e quantos dias já foram cumpridos.</string>
+    <string name="widget_mood_label">Como estou hoje (PABI)</string>
+    <string name="widget_mood_description">Toque em um rosto para registrar como você está.</string>
 </resources>

@@ -30,7 +30,7 @@ class UserHomeController extends GetxController with LoaderManagerMixin {
     super.update(ids, condition);
     HomeWidgetsService.syncGoals([
       for (final g in goalCards)
-        (title: g.title, done: g.doneDays, total: g.totalDays),
+        (id: g.goalId, title: g.title, done: g.doneDays, total: g.totalDays),
     ]);
   }
 
@@ -356,6 +356,7 @@ class UserHomeController extends GetxController with LoaderManagerMixin {
         percentage: percentage,
         doneDays: doneDays,
         totalDays: totalDays,
+        goalId: goal.goalId,
       );
     }).toList();
   }

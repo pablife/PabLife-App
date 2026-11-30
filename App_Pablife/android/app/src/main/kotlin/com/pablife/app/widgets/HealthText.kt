@@ -74,12 +74,19 @@ object HealthText {
     /** Semana de referência da ilustração (8, 12, ..., 40), como no app. */
     fun refWeek(week: Int): Int = (Math.round(week / 4.0) * 4).toInt().coerceIn(8, 40)
 
-    data class Goal(val title: String?, val done: Int?, val total: Int?, val count: Int)
+    data class Goal(val id: String?, val title: String?, val done: Int?, val total: Int?, val count: Int, val doneToday: Boolean)
 
-    fun goal(prefs: SharedPreferences) = Goal(
+    fun goal(prefs: SharedPreferences): Goal {
+        val id = prefs.getString("pab_goal_id", null)
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        val doneToday = id != null && prefs.getString("pab_goal_done_day", null) == "$id|$today"
+        return Goal(
+        id,
         prefs.getString("pab_goal_title", null),
         prefs.getString("pab_goal_done", null)?.toIntOrNull(),
         prefs.getString("pab_goal_total", null)?.toIntOrNull(),
         prefs.getString("pab_goals_count", null)?.toIntOrNull() ?: 0,
+        doneToday,
     )
+    }
 }

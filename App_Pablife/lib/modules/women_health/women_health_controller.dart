@@ -47,6 +47,7 @@ class WomenHealthController extends GetxController {
       trail: trail?.name,
       lastPeriod: lastPeriod,
       cycleLength: cycleLength,
+      todayMood: todayCheckIn,
     );
   }
 

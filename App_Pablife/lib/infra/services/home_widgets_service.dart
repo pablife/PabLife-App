@@ -29,6 +29,8 @@ abstract final class HomeWidgetsService {
   static const androidCycle = 'com.pablife.app.widgets.CycleWidget';
   static const androidPregnancy = 'com.pablife.app.widgets.PregnancyWidget';
   static const androidGoals = 'com.pablife.app.widgets.GoalsWidget';
+  static const iosMood = 'PabLifeHumor';
+  static const androidMood = 'com.pablife.app.widgets.MoodWidget';
 
   // Chaves gravadas para os widgets.
   static const kLogged = 'pab_logged';
@@ -46,6 +48,26 @@ abstract final class HomeWidgetsService {
   static const kGoalDone = 'pab_goal_done';
   static const kGoalTotal = 'pab_goal_total';
   static const kGoalsCount = 'pab_goals_count';
+  static const kGoalId = 'pab_goal_id';
+
+  /// "idDaMeta|2026-11-30": meta marcada hoje pelo widget.
+  static const kGoalDoneDay = 'pab_goal_done_day';
+
+  /// "2026-11-30|Bem": humor registrado hoje.
+  static const kMoodToday = 'pab_mood_today';
+
+  /// Humores do widget da PABI (os mesmos do "Como estou hoje").
+  static const widgetMoods = ['Bem', 'Cansada', 'Sensível', 'Triste'];
+
+  /// Figura da PABI de cada humor, guardada para o widget.
+  static String pabiKey(String mood) => 'pab_pabi_${_ascii(mood)}';
+
+  static String _ascii(String s) => s
+      .toLowerCase()
+      .replaceAll('í', 'i')
+      .replaceAll('á', 'a')
+      .replaceAll('ã', 'a')
+      .replaceAll('é', 'e');
 
   /// Ilustração do bebê por semana de referência (8, 12, ..., 40).
   static String babyKey(int refWeek) => 'pab_baby_$refWeek';
@@ -203,8 +225,10 @@ abstract final class HomeWidgetsService {
     required String? trail,
     required DateTime? lastPeriod,
     required int cycleLength,
+    String? todayMood,
   }) => {
     kTrail: trail,
+    kMoodToday: todayMood == null ? null : '${_day(DateTime.now())}|$todayMood',
     kLastPeriod: lastPeriod == null ? null : _day(lastPeriod),
     kCycleLength: '$cycleLength',
   };
@@ -216,13 +240,16 @@ abstract final class HomeWidgetsService {
     required String? trail,
     required DateTime? lastPeriod,
     required int cycleLength,
+    String? todayMood,
   }) async {
     if (!_supported || !_loggedIn) return;
     final data = healthData(
       trail: trail,
       lastPeriod: lastPeriod,
       cycleLength: cycleLength,
+      todayMood: todayMood,
     );
+    unawaited(_savePabiImages());
     if (mapEquals(data, _lastHealth)) return;
     _lastHealth = data;
     try {
@@ -273,6 +300,41 @@ abstract final class HomeWidgetsService {
     }
   }
 
+  static bool _pabiSaved = false;
+
+  /// Figuras da PABI (pequenas) para o widget "Como estou hoje".
+  static Future<void> _savePabiImages() async {
+    if (_pabiSaved) return;
+    _pabiSaved = true;
+    for (final mood in ['Feliz', ...widgetMoods]) {
+      try {
+        await HomeWidget.saveImage(
+          pabiKey(mood),
+          ResizeImage(
+            AssetImage('assets/images/pabi/${_ascii(mood)}.png'),
+            width: 200,
+          ),
+        );
+      } catch (e) {
+        debugPrint('[Widgets] PABI: $e');
+      }
+    }
+  }
+
+  /// Depois de marcar pelo widget: mostra "Feito hoje" na meta.
+  static Future<void> markGoalDoneToday(String goalId) async {
+    if (!_supported) return;
+    try {
+      await HomeWidget.saveWidgetData<String>(
+        kGoalDoneDay,
+        '$goalId|${_day(DateTime.now())}',
+      );
+      await _refresh();
+    } catch (e) {
+      debugPrint('[Widgets] meta hoje: $e');
+    }
+  }
+
   static Future<bool> isHealthVisible() async {
     if (!_supported) return false;
     try {
@@ -300,13 +362,14 @@ abstract final class HomeWidgetsService {
   /// Meta em andamento (a primeira ainda não concluída) e quantas há.
   @visibleForTesting
   static Map<String, String?> goalsData(
-    List<({String title, int? done, int? total})> goals,
+    List<({String? id, String title, int? done, int? total})> goals,
   ) {
     final open = goals
         .where((g) => g.total == null || (g.done ?? 0) < g.total!)
         .toList();
     final first = open.isEmpty ? null : open.first;
     return {
+      kGoalId: first?.id,
       kGoalTitle: first?.title,
       kGoalDone: first?.done?.toString(),
       kGoalTotal: first?.total?.toString(),
@@ -317,7 +380,7 @@ abstract final class HomeWidgetsService {
   static Map<String, String?>? _lastGoals;
 
   static Future<void> syncGoals(
-    List<({String title, int? done, int? total})> goals,
+    List<({String? id, String title, int? done, int? total})> goals,
   ) async {
     if (!_supported || !_loggedIn) return;
     final data = goalsData(goals);
@@ -351,6 +414,9 @@ abstract final class HomeWidgetsService {
         kGoalDone,
         kGoalTotal,
         kGoalsCount,
+        kGoalId,
+        kGoalDoneDay,
+        kMoodToday,
       ]) {
         await HomeWidget.saveWidgetData<String>(key, null);
       }
@@ -373,6 +439,7 @@ abstract final class HomeWidgetsService {
       (iosCycle, androidCycle),
       (iosPregnancy, androidPregnancy),
       (iosGoals, androidGoals),
+      (iosMood, androidMood),
     ]) {
       await HomeWidget.updateWidget(
         iOSName: ios,
@@ -402,7 +469,9 @@ enum WidgetTarget {
   womenHealth,
   cycle,
   pregnancy,
-  goals;
+  goals,
+  mood,
+  goalToday;
 
   /// Links: pablife://widget?homeWidget&abrir=consulta&id=...
   static WidgetTarget? fromUri(Uri uri) =>
@@ -414,6 +483,8 @@ enum WidgetTarget {
         'ciclo' => WidgetTarget.cycle,
         'gestacao' => WidgetTarget.pregnancy,
         'metas' => WidgetTarget.goals,
+        'humor' => WidgetTarget.mood,
+        'meta_hoje' => WidgetTarget.goalToday,
         _ => null,
       };
 }

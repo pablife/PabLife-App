@@ -45,6 +45,9 @@ struct HealthData {
   let goalDone: Int?
   let goalTotal: Int?
   let goalsCount: Int
+  let goalId: String?
+  let goalDoneDay: String?
+  let moodToday: String?
   let d: UserDefaults?
 
   static func read() -> HealthData {
@@ -68,6 +71,9 @@ struct HealthData {
       goalDone: Int(d?.string(forKey: "pab_goal_done") ?? ""),
       goalTotal: Int(d?.string(forKey: "pab_goal_total") ?? ""),
       goalsCount: Int(d?.string(forKey: "pab_goals_count") ?? "") ?? 0,
+      goalId: d?.string(forKey: "pab_goal_id"),
+      goalDoneDay: d?.string(forKey: "pab_goal_done_day"),
+      moodToday: d?.string(forKey: "pab_mood_today"),
       d: d
     )
   }
@@ -77,6 +83,28 @@ struct HealthData {
     let cal = Calendar.current
     let n = cal.dateComponents([.day], from: cal.startOfDay(for: last), to: cal.startOfDay(for: now)).day ?? -1
     return n < 0 ? nil : n
+  }
+
+  static func dayKey(_ date: Date) -> String {
+    let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
+    return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+  }
+
+  /// Humor registrado hoje, se houver.
+  func todayMood(_ now: Date) -> String? {
+    guard let raw = moodToday else { return nil }
+    let parts = raw.split(separator: "|", maxSplits: 1).map(String.init)
+    return parts.count == 2 && parts[0] == HealthData.dayKey(now) ? parts[1] : nil
+  }
+
+  func goalDoneToday(_ now: Date) -> Bool {
+    guard let id = goalId else { return false }
+    return goalDoneDay == "\(id)|\(HealthData.dayKey(now))"
+  }
+
+  func pabiImage(_ name: String) -> UIImage? {
+    guard let path = d?.string(forKey: "pab_pabi_\(name)") else { return nil }
+    return UIImage(contentsOfFile: path)
   }
 
   func babyImage(refWeek: Int) -> UIImage? {
@@ -254,6 +282,7 @@ struct PregnancyWidget: Widget {
 // MARK: - Minhas metas
 
 struct GoalsView: View {
+  @Environment(\.widgetFamily) var family
   let entry: HealthEntry
   var body: some View {
     let d = entry.data
@@ -281,6 +310,19 @@ struct GoalsView: View {
           } else {
             Text("Toque para ver no app").font(.caption).foregroundColor(onInkSoft)
           }
+          if family != .systemSmall, let id = d.goalId {
+            if d.goalDoneToday(entry.date) {
+              Text("Feito hoje ✓").font(.caption.bold()).foregroundColor(accent)
+            } else if let enc = id.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+              let url = URL(string: "pablife://widget?homeWidget&abrir=meta_hoje&id=\(enc)")
+            {
+              Link(destination: url) {
+                Text("Marcar hoje").font(.caption.bold()).foregroundColor(ink)
+                  .padding(.horizontal, 12).padding(.vertical, 5)
+                  .background(Capsule().fill(accent))
+              }
+            }
+          }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
       }
@@ -295,6 +337,100 @@ struct GoalsWidget: Widget {
     StaticConfiguration(kind: "PabLifeMetas", provider: HealthProvider()) { GoalsView(entry: $0) }
       .configurationDisplayName("Minhas metas")
       .description("A meta em andamento e quantos dias já foram cumpridos.")
+      .supportedFamilies([.systemSmall, .systemMedium])
+  }
+}
+
+// MARK: - Como estou hoje (PABI)
+
+private struct MoodFace {
+  let label: String
+  let emoji: String
+  let color: Color
+}
+
+private let moodFaces: [MoodFace] = [
+  MoodFace(label: "Bem", emoji: "🙂", color: accent),
+  MoodFace(label: "Cansada", emoji: "😴", color: Color(red: 185 / 255, green: 179 / 255, blue: 1)),
+  MoodFace(label: "Sensível", emoji: "🥺", color: Color(red: 1, green: 142 / 255, blue: 207 / 255)),
+  MoodFace(label: "Triste", emoji: "😢", color: Color(red: 213 / 255, green: 222 / 255, blue: 222 / 255)),
+]
+
+/// Nome do arquivo da PABI de cada humor (sem acento).
+private func pabiFile(_ label: String?) -> String {
+  switch label {
+  case "Bem": return "bem"
+  case "Cansada": return "cansada"
+  case "Sensível": return "sensivel"
+  case "Triste": return "triste"
+  default: return "feliz"
+  }
+}
+
+private func faceURL(_ label: String) -> URL {
+  let enc = label.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? label
+  return URL(string: "pablife://widget?homeWidget&abrir=humor&valor=\(enc)")!
+}
+
+struct MoodView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: HealthEntry
+
+  var body: some View {
+    let d = entry.data
+    let today = d.todayMood(entry.date)
+    let canPick = d.logged && d.trail != nil && !d.discreet
+    let message: String
+    if !d.logged {
+      message = "Entre no PabLife"
+    } else if d.trail == nil {
+      message = "Ative a Saúde da Mulher para registrar"
+    } else if d.discreet || family == .systemSmall {
+      message = "Toque para contar"
+    } else if let t = today {
+      message = "Hoje: \(t)"
+    } else {
+      message = "Toque em um rosto"
+    }
+    let target = !d.logged ? "inicio" : d.trail == nil ? "saude" : "humor"
+    let size: CGFloat = family == .systemSmall ? 64 : 76
+
+    return HStack(spacing: 10) {
+      if let img = d.pabiImage(pabiFile(today)) {
+        Image(uiImage: img).resizable().scaledToFit().frame(width: size, height: size)
+      }
+      VStack(alignment: .leading, spacing: 6) {
+        if family != .systemSmall {
+          Text("Como você está hoje?").font(.system(size: 15, weight: .bold)).foregroundColor(ink)
+        }
+        if canPick && family != .systemSmall {
+          HStack(spacing: 6) {
+            ForEach(moodFaces, id: \.label) { face in
+              Link(destination: faceURL(face.label)) {
+                VStack(spacing: 2) {
+                  Text(face.emoji).font(.system(size: 18))
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(face.color))
+                  Text(face.label).font(.system(size: 9)).foregroundColor(.gray)
+                }
+              }
+            }
+          }
+        }
+        Text(message).font(.caption.bold()).foregroundColor(ink)
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    .pabFill(.white)
+    .widgetURL(openURL(target))
+  }
+}
+
+struct MoodWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "PabLifeHumor", provider: HealthProvider()) { MoodView(entry: $0) }
+      .configurationDisplayName("Como estou hoje")
+      .description("A PABI pergunta como você está. Toque em um rosto para registrar.")
       .supportedFamilies([.systemSmall, .systemMedium])
   }
 }

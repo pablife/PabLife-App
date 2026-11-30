@@ -44,4 +44,20 @@
         android:maxLines="2"
         android:textColor="#9DE3E0"
         android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/goal_button"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/widget_button_bg"
+        android:paddingStart="12dp"
+        android:paddingTop="5dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="5dp"
+        android:text="Marcar hoje"
+        android:textColor="#052F33"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 </LinearLayout>

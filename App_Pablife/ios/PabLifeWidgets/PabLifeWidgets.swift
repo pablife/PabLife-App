@@ -253,5 +253,6 @@ struct PabLifeWidgetsBundle: WidgetBundle {
     CycleWidget()
     PregnancyWidget()
     GoalsWidget()
+    MoodWidget()
   }
 }

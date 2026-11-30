@@ -38,6 +38,22 @@ class GoalsWidget : HomeWidgetProvider() {
                         v.setViewVisibility(R.id.goal_bar, View.GONE)
                     }
                     v.setViewVisibility(R.id.goal_small, View.VISIBLE)
+                    when {
+                        g.id == null -> v.setViewVisibility(R.id.goal_button, View.GONE)
+                        g.doneToday -> {
+                            v.setTextViewText(R.id.goal_button, "Feito hoje ✓")
+                            v.setViewVisibility(R.id.goal_button, View.VISIBLE)
+                            v.setOnClickPendingIntent(R.id.goal_button, WidgetLinks.open(context, "metas"))
+                        }
+                        else -> {
+                            v.setTextViewText(R.id.goal_button, "Marcar hoje")
+                            v.setViewVisibility(R.id.goal_button, View.VISIBLE)
+                            v.setOnClickPendingIntent(
+                                R.id.goal_button,
+                                WidgetLinks.open(context, "meta_hoje&id=" + android.net.Uri.encode(g.id)),
+                            )
+                        }
+                    }
                 }
             }
             v.setOnClickPendingIntent(R.id.goal_root, WidgetLinks.open(context, "metas"))
@@ -49,6 +65,7 @@ class GoalsWidget : HomeWidgetProvider() {
         v.setTextViewText(R.id.goal_label, label)
         v.setTextViewText(R.id.goal_title, title)
         v.setViewVisibility(R.id.goal_bar, View.GONE)
+        v.setViewVisibility(R.id.goal_button, View.GONE)
         if (small == null) {
             v.setViewVisibility(R.id.goal_small, View.GONE)
         } else {

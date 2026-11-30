@@ -116,11 +116,12 @@ void main() {
 
     test('metas: mostra a primeira ainda não concluída e conta as abertas', () {
       final d = HomeWidgetsService.goalsData([
-        (title: 'Ler 10 páginas', done: 20, total: 20),
-        (title: 'Beber 2 litros de água', done: 12, total: 20),
-        (title: 'Caminhar', done: null, total: null),
+        (id: 'm1', title: 'Ler 10 páginas', done: 20, total: 20),
+        (id: 'm2', title: 'Beber 2 litros de água', done: 12, total: 20),
+        (id: 'm3', title: 'Caminhar', done: null, total: null),
       ]);
       expect(d[HomeWidgetsService.kGoalTitle], 'Beber 2 litros de água');
+      expect(d[HomeWidgetsService.kGoalId], 'm2');
       expect(d[HomeWidgetsService.kGoalDone], '12');
       expect(d[HomeWidgetsService.kGoalTotal], '20');
       expect(d[HomeWidgetsService.kGoalsCount], '2');
@@ -134,6 +135,18 @@ void main() {
       expect(WidgetTarget.fromUri(u('ciclo')), WidgetTarget.cycle);
       expect(WidgetTarget.fromUri(u('gestacao')), WidgetTarget.pregnancy);
       expect(WidgetTarget.fromUri(u('metas')), WidgetTarget.goals);
+      expect(WidgetTarget.fromUri(u('humor')), WidgetTarget.mood);
+      expect(WidgetTarget.fromUri(u('meta_hoje')), WidgetTarget.goalToday);
+    });
+
+    test('PABI: humores do widget e nomes das figuras', () {
+      expect(HomeWidgetsService.widgetMoods, [
+        'Bem',
+        'Cansada',
+        'Sensível',
+        'Triste',
+      ]);
+      expect(HomeWidgetsService.pabiKey('Sensível'), 'pab_pabi_sensivel');
     });
   });
 }
