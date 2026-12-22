@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:pablife/modules/auth/pages/sign_up_page.dart';
 
+import '../../../infra/services/entry_intent.dart';
 import '../controllers/email_input_controller.dart';
 import 'widgets/auth_animated_background.dart';
 import 'widgets/auth_form_layout.dart';
@@ -26,11 +27,18 @@ class _EmailInputPageState extends State<EmailInputPage>
     duration: const Duration(milliseconds: 600),
   );
 
+  /// Veio do link público com um horário escolhido: lembra qual.
+  String? _chosen;
+
   @override
   void initState() {
     super.initState();
     _focus.addListener(() {
       if (!_focus.hasFocus) setState(() => _touched = true);
+    });
+    EntryIntent.peek().then((intent) {
+      final chosen = intent?.slotSummary();
+      if (chosen != null && mounted) setState(() => _chosen = chosen);
     });
   }
 
@@ -61,7 +69,10 @@ class _EmailInputPageState extends State<EmailInputPage>
 
         return AuthFormLayout(
           title: 'Digite seu e-mail',
-          subtitle: 'Informe o e-mail da sua conta para continuar',
+          subtitle: _chosen == null
+              ? 'Informe o e-mail da sua conta para continuar'
+              : 'Para confirmar sua consulta $_chosen, entre ou crie sua '
+                    'conta. Comece pelo seu e-mail.',
           field: AnimatedBuilder(
             animation: _shake,
             builder: (context, child) => Transform.translate(

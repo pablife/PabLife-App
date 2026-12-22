@@ -1,8 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
 import '../../infra/models/user_role.dart';
 import '../../infra/services/auth_service.dart';
+import '../../infra/services/entry_intent.dart';
+import '../../shared/utils/wide_layout.dart';
+import '../professionals/booking/booking_page.dart';
+import '../professionals/professionals_controller.dart';
+import '../profile/pages/checkout_page.dart';
+import '../profile/pages/subscription_page.dart';
+import 'dashboard_page.dart';
 import '../../infra/services/home_widgets_service.dart';
 import '../appointment_details/widgets/patient_appointment_options_sheet.dart';
 import '../women_health/diary/diary_page.dart';
@@ -42,10 +51,95 @@ class DashboardController extends GetxController with LoaderManagerMixin {
     EntryVisual.onDashboardReady();
     _askRating(delay: const Duration(seconds: 2));
     HomeWidgetsService.attach(openFromHomeWidget);
+    _watchEntryIntent();
+  }
+
+  Timer? _entryTimer;
+  bool _entryBusy = false;
+
+  /// Chegou pelo link público dos profissionais. Quando o Dashboard estiver
+  /// na frente (depois do cadastro pode abrir antes a tela de planos):
+  /// - escolheu só a lista ou um profissional: abre (uma vez só);
+  /// - escolheu um horário: com plano ativo, marca a consulta nele; sem
+  ///   plano, leva aos planos (uma vez) e marca quando a pessoa voltar ao
+  ///   Dashboard com o plano ativo (depois do cartão ou do Pix).
+  void _watchEntryIntent() {
+    var tries = 0;
+    String? lastRoute;
+    _entryTimer = Timer.periodic(const Duration(seconds: 2), (timer) async {
+      if (_entryBusy) return;
+      tries++;
+      if (tries > 1800) return timer.cancel(); // desiste depois de ~1 hora
+      final route = Get.currentRoute;
+      final arrived = route == DashboardPage.route && lastRoute != route;
+      lastRoute = route;
+      if (route == SubscriptionPage.route || route == CheckoutPage.route) {
+        EntryIntent.plansShown = true;
+      }
+      if (route != DashboardPage.route) return;
+
+      _entryBusy = true;
+      try {
+        final intent = await EntryIntent.peek();
+        if (intent == null) return timer.cancel();
+        final professional =
+            AuthService.instance.currentUser?.role == UserRole.professional;
+        if (professional) {
+          await EntryIntent.clear();
+          return timer.cancel();
+        }
+        if (intent.hasSlot && !intent.isExpired(DateTime.now())) {
+          if (arrived) await _bookFromIntent(intent, timer);
+          return;
+        }
+        await EntryIntent.clear();
+        timer.cancel();
+        changeTab(3);
+        final id = intent.professionalId;
+        if (id == null || !Get.isRegistered<ProfessionalsController>()) return;
+        await ProfessionalsController.to.openById(
+          id,
+          wide: Get.width >= wideLayoutBreakpoint,
+        );
+      } finally {
+        _entryBusy = false;
+      }
+    });
+  }
+
+  Future<void> _bookFromIntent(EntryIntent intent, Timer timer) async {
+    await AuthService.instance.reloadUserAccessInfo();
+    if (!AuthService.instance.canScheduleAppointment) {
+      if (EntryIntent.plansShown) return; // espera o plano ficar ativo
+      EntryIntent.plansShown = true;
+      Get.toNamed(SubscriptionPage.route);
+      return;
+    }
+    await EntryIntent.clear();
+    timer.cancel();
+    changeTab(3);
+    if (!Get.isRegistered<ProfessionalsController>()) return;
+    final professionals = ProfessionalsController.to;
+    final found = await professionals.findById(intent.professionalId!);
+    if (found == null) {
+      AppSnackbar.to.show(
+        'Não encontramos mais a agenda de '
+        '${intent.professionalName ?? 'este profissional'}. '
+        'Escolha outro profissional.',
+      );
+      return;
+    }
+    final result = await BookingPage.openWithSlot(
+      found,
+      timeId: intent.timeId,
+      start: intent.slotStart!,
+    );
+    if (result != null) await professionals.loadProfessionals();
   }
 
   @override
   void onClose() {
+    _entryTimer?.cancel();
     HomeWidgetsService.detach();
     super.onClose();
   }
