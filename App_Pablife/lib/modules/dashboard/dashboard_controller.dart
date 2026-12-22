@@ -1,8 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
 import '../../infra/models/user_role.dart';
 import '../../infra/services/auth_service.dart';
+import '../../infra/services/entry_intent.dart';
+import '../../shared/utils/wide_layout.dart';
+import '../professionals/professionals_controller.dart';
+import 'dashboard_page.dart';
 import '../../infra/services/home_widgets_service.dart';
 import '../appointment_details/widgets/patient_appointment_options_sheet.dart';
 import '../women_health/diary/diary_page.dart';
@@ -42,10 +48,40 @@ class DashboardController extends GetxController with LoaderManagerMixin {
     EntryVisual.onDashboardReady();
     _askRating(delay: const Duration(seconds: 2));
     HomeWidgetsService.attach(openFromHomeWidget);
+    _watchEntryIntent();
+  }
+
+  Timer? _entryTimer;
+
+  /// Chegou pelo link público dos profissionais: quando o Dashboard estiver
+  /// na frente (depois do cadastro pode abrir antes a tela de planos), abre
+  /// a lista ou o profissional escolhido. Usado uma vez só.
+  void _watchEntryIntent() {
+    var tries = 0;
+    _entryTimer = Timer.periodic(const Duration(seconds: 2), (timer) async {
+      tries++;
+      if (tries > 300) return timer.cancel(); // desiste depois de ~10 minutos
+      if (Get.currentRoute != DashboardPage.route) return;
+      timer.cancel();
+      final intent = await EntryIntent.peek();
+      if (intent == null) return;
+      await EntryIntent.clear();
+      final professional =
+          AuthService.instance.currentUser?.role == UserRole.professional;
+      if (professional) return;
+      changeTab(3);
+      final id = intent.professionalId;
+      if (id == null || !Get.isRegistered<ProfessionalsController>()) return;
+      await ProfessionalsController.to.openById(
+        id,
+        wide: Get.width >= wideLayoutBreakpoint,
+      );
+    });
   }
 
   @override
   void onClose() {
+    _entryTimer?.cancel();
     HomeWidgetsService.detach();
     super.onClose();
   }

@@ -23,6 +23,9 @@
     "target": "app",
     "public": "build/web",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "redirects": [
+      { "source": "/profissionais", "destination": "/#/profissionais", "type": 302 }
+    ],
     "rewrites": [
       { "source": "/excluir-conta", "destination": "/excluir-conta.html" },
       { "source": "**", "destination": "/index.html" }

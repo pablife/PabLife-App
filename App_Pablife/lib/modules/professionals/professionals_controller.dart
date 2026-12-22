@@ -217,6 +217,18 @@ class ProfessionalsController extends GetxController with LoaderManagerMixin {
     }
   }
 
+  /// Volta do link público: abre o profissional escolhido antes do
+  /// cadastro (no computador, no painel ao lado; no celular, o perfil).
+  Future<void> openById(String professionalId, {required bool wide}) async {
+    if (professionals.isEmpty) await loadProfessionals();
+    final found = professionals.firstWhereOrNull(
+      (p) => p.professional.id == professionalId,
+    );
+    if (found == null) return;
+    selectProfessional(found);
+    if (!wide) openProfessional(found);
+  }
+
   void openProfessional(ProfessionalWithUserModel professional) {
     Get.toNamed('/professional-details', arguments: professional);
   }

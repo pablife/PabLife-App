@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'modules/public_professionals/public_professionals_page.dart';
 import 'modules/auth/pages/choose_profile_page.dart';
 import 'modules/auth/pages/email_input_page.dart';
 import 'modules/auth/pages/password_page.dart';
@@ -64,19 +65,21 @@ class AppRoutes {
   ///
   /// Todas passam pela [StartupGuard]: abrir o site direto numa tela (o
   /// navegador guarda o último endereço) começa sempre pela Splash.
-  static List<GetPage> pages = _allPages
-      .map(
-        (page) => page.copy(
-          page: _fullWidthRoutes.contains(page.name)
-              ? page.page
-              : () => WideCenter(maxWidth: 760, child: page.page()),
-          middlewares: [
-            ...?page.middlewares,
-            StartupGuard(SplashPage.route),
-          ],
-        ),
-      )
-      .toList();
+  static List<GetPage> pages = [
+    // Link público (sem login): não passa pela Splash nem pela coluna.
+    GetPage(
+      name: PublicProfessionalsPage.route,
+      page: () => const PublicProfessionalsPage(),
+    ),
+    ..._allPages.map(
+      (page) => page.copy(
+        page: _fullWidthRoutes.contains(page.name)
+            ? page.page
+            : () => WideCenter(maxWidth: 760, child: page.page()),
+        middlewares: [...?page.middlewares, StartupGuard(SplashPage.route)],
+      ),
+    ),
+  ];
 
   static final List<GetPage> _allPages = [
     ...splashRoutes,
