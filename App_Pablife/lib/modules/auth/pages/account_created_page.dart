@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
+import '../../../infra/services/entry_intent.dart';
 import '../../../shared/themes/app_palette.dart';
 import '../../../shared/themes/pab_colors.dart';
 import '../../../shared/utils/wide_layout.dart';
@@ -139,10 +140,19 @@ class AccountCreatedPage extends StatelessWidget {
                 ),
               if (proofSent || proofError != null) const SizedBox(height: 12),
               if (!byAgreement)
-                const _InfoCard(
-                  title: 'Próximo passo: escolher seu plano',
-                  text:
-                      'Lite, Plus ou Premium, com 1, 3 ou 5 consultas online.',
+                FutureBuilder<EntryIntent?>(
+                  future: EntryIntent.peek(),
+                  builder: (context, snap) {
+                    final chosen = snap.data?.slotSummary();
+                    return _InfoCard(
+                      title: 'Próximo passo: escolher seu plano',
+                      text: chosen == null
+                          ? 'Lite, Plus ou Premium, com 1, 3 ou 5 consultas '
+                                'online.'
+                          : 'Assim que o plano for ativado, marcamos sua '
+                                'consulta $chosen.',
+                    );
+                  },
                 ),
             ],
           ),

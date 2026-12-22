@@ -24,13 +24,25 @@ final professionalsRoutes = [
     bindings: [
       BindingsBuilder(() {
         final args = Get.arguments;
+        if (args is BookingController) {
+          // Visitante do link público: a tela já vem montada.
+          Get.put(args);
+          return;
+        }
         Get.put(
-          args is Map
+          args is! Map
+              ? BookingController.live(args as ProfessionalWithUserModel)
+              : args['rescheduleId'] != null
               ? BookingController.reschedule(
                   args['professional'] as ProfessionalWithUserModel,
                   args['rescheduleId'] as String,
                 )
-              : BookingController.live(args as ProfessionalWithUserModel),
+              : BookingController.live(
+                  args['professional'] as ProfessionalWithUserModel,
+                  preselectTimeId: args['timeId'] as String?,
+                  preselectStart: args['slotStart'] as DateTime?,
+                  autoConfirm: args['autoConfirm'] == true,
+                ),
         );
       }),
     ],

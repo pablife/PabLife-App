@@ -139,6 +139,30 @@ class BookingPage extends StatelessWidget {
     return result as String?;
   }
 
+  /// Horário escolhido antes pelo link público: abre nele e marca sozinho
+  /// (se ainda estiver livre; senão a pessoa escolhe outro).
+  static Future<String?> openWithSlot(
+    ProfessionalWithUserModel professional, {
+    required String? timeId,
+    required DateTime start,
+  }) async {
+    final result = await Get.toNamed(
+      route,
+      arguments: {
+        'professional': professional,
+        'timeId': timeId,
+        'slotStart': start,
+        'autoConfirm': true,
+      },
+    );
+    return result as String?;
+  }
+
+  /// Visitante sem conta (link público): escolhe o horário nesta tela.
+  static Future<void> openForGuest(BookingController controller) async {
+    await Get.toNamed(route, arguments: controller);
+  }
+
   /// Remarcar a consulta nesta mesma tela. Devolve true se remarcou.
   static Future<bool> reschedule(
     ProfessionalAppointmentModel appointment,
@@ -1710,15 +1734,20 @@ class _Confirmation extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         _Notice(
-          icon: Icons.notifications_none,
-          text:
-              'Você vai receber lembretes 3 dias, 1 dia e 1 hora antes da '
-              'consulta.${c.womenMode ? ' Se quiser, leve para a sessão o que '
-                        'anotou no seu planner.' : ''}',
+          icon: c.guest ? Icons.person_add_alt_1 : Icons.notifications_none,
+          text: c.guest
+              ? 'Falta pouco: entre ou crie sua conta e escolha seu plano. '
+                    'Assim que o plano for ativado, o PabLife marca esta '
+                    'consulta para você.'
+              : 'Você vai receber lembretes 3 dias, 1 dia e 1 hora antes da '
+                    'consulta.${c.womenMode ? ' Se quiser, leve para a sessão o que '
+                              'anotou no seu planner.' : ''}',
         ),
         const SizedBox(height: 16),
         _Button(
-          label: c.booking
+          label: c.guest
+              ? 'Continuar'
+              : c.booking
               ? (c.rescheduling ? 'Remarcando...' : 'Agendando...')
               : (c.rescheduling
                     ? 'Confirmar nova data'

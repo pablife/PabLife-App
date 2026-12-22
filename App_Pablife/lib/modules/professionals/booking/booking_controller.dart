@@ -44,6 +44,17 @@ class BookingController extends GetxController {
 
   /// Remarcando uma consulta (mesma tela; muda o texto e a ação final).
   final bool rescheduling;
+
+  /// Visitante do link público, ainda sem conta: escolhe o horário e
+  /// "confirmar" leva ao cadastro (a consulta é marcada depois do plano).
+  final bool guest;
+
+  /// Horário já escolhido antes (pelo link público): abre direto nele.
+  final String? preselectTimeId;
+  final DateTime? preselectStart;
+
+  /// Marcar sozinho o horário já escolhido, sem pedir outro toque.
+  final bool autoConfirm;
   final WomenCyclePhase? Function(DateTime day)? _cyclePhaseOn;
 
   BookingController({
@@ -54,6 +65,10 @@ class BookingController extends GetxController {
     void Function(String message)? notify,
     this.womenMode = false,
     this.rescheduling = false,
+    this.guest = false,
+    this.preselectTimeId,
+    this.preselectStart,
+    this.autoConfirm = false,
     WomenCyclePhase? Function(DateTime day)? cyclePhaseOn,
   }) : _loadSlots = loadSlots,
        _book = book,
@@ -86,7 +101,31 @@ class BookingController extends GetxController {
     );
   }
 
-  factory BookingController.live(ProfessionalWithUserModel professional) {
+  /// Visitante sem conta: horários livres vindos de
+  /// public_professional_slots(); "confirmar" chama [onChoose] (que guarda
+  /// a escolha e leva ao cadastro).
+  factory BookingController.guest(
+    ProfessionalWithUserModel professional, {
+    required Future<List<ProfessionalScheduleSlot>> Function() loadSlots,
+    required Future<void> Function(ProfessionalScheduleSlot slot) onChoose,
+  }) {
+    return BookingController(
+      professional: professional,
+      guest: true,
+      loadSlots: loadSlots,
+      book: (slot) async {
+        await onChoose(slot);
+        return null;
+      },
+    );
+  }
+
+  factory BookingController.live(
+    ProfessionalWithUserModel professional, {
+    String? preselectTimeId,
+    DateTime? preselectStart,
+    bool autoConfirm = false,
+  }) {
     final appointments = AppointmentRepository();
     final professionals = ProfessionalRepository();
     final women = Get.isRegistered<WomenHealthController>()
@@ -102,6 +141,9 @@ class BookingController extends GetxController {
     return BookingController(
       professional: professional,
       womenMode: womenMode,
+      preselectTimeId: preselectTimeId,
+      preselectStart: preselectStart,
+      autoConfirm: autoConfirm,
       cyclePhaseOn: hasCycle ? women?.cyclePhaseOn : null,
       loadSlots: () async {
         final response = await appointments.getProfessionalSlotsFromView(
@@ -216,7 +258,39 @@ class BookingController extends GetxController {
       loadFailed = true;
     }
     loading = false;
+    final confirmNow = !loadFailed && _applyPreselection();
     update();
+    if (confirmNow) await confirm();
+  }
+
+  bool _preselectionDone = false;
+
+  /// Abre no horário escolhido antes, se ele ainda estiver livre. Devolve
+  /// true quando é para marcar sozinho. Se alguém já pegou o horário, avisa
+  /// e deixa a pessoa escolher outro do mesmo profissional.
+  bool _applyPreselection() {
+    final start = preselectStart;
+    if (_preselectionDone || start == null) return false;
+    _preselectionDone = true;
+    ProfessionalScheduleSlot? found;
+    for (final slot in slotsOn(start)) {
+      final sameTime = slot.startAt.isAtSameMomentAs(start);
+      if (sameTime && (preselectTimeId == null || slot.id == preselectTimeId)) {
+        found = slot;
+        break;
+      }
+    }
+    if (found == null) {
+      _notify(
+        'O horário que você escolheu não está mais livre. '
+        'Escolha outro horário com ${professional.user.fullName}.',
+      );
+      return false;
+    }
+    _showDay(_dateOnly(found.startAt));
+    selectedSlot = found;
+    step = BookingStep.confirm;
+    return autoConfirm;
   }
 
   void _showDay(DateTime day) {
@@ -288,6 +362,17 @@ class BookingController extends GetxController {
     if (slot == null || booking) return;
     booking = true;
     update();
+
+    if (guest) {
+      // Sem conta ainda: guarda a escolha e segue para o cadastro.
+      try {
+        await _book(slot);
+      } finally {
+        booking = false;
+        update();
+      }
+      return;
+    }
 
     String? error;
     try {

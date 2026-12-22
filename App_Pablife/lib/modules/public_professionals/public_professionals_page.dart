@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../infra/models/professional_model.dart';
+import '../../infra/models/professional_schedule_slot.dart';
+import '../../infra/models/professional_with_user_model.dart';
+import '../../infra/models/user_model.dart';
+import '../../infra/models/user_role.dart';
+import '../../infra/models/user_status.dart';
 import '../../infra/services/auth_service.dart';
 import '../../infra/services/entry_intent.dart';
 import '../../shared/themes/pab_colors.dart';
@@ -10,6 +16,8 @@ import '../../shared/utils/startup_guard.dart';
 import '../../widgets/design_system/app_image.dart';
 import '../../widgets/pab_logo.dart';
 import '../auth/pages/email_input_page.dart';
+import '../professionals/booking/booking_controller.dart';
+import '../professionals/booking/booking_page.dart';
 import '../splash/splash_page.dart';
 
 /// Perfil público de um profissional (só o que pode aparecer na internet:
@@ -66,6 +74,35 @@ class PublicProfessional {
     return '$prefix $region/$number';
   }
 
+  /// No formato das telas do app (só com os dados públicos).
+  ProfessionalWithUserModel asProfessionalWithUser() {
+    final now = DateTime.now();
+    return ProfessionalWithUserModel(
+      professional: ProfessionalModel(
+        id: id,
+        userId: '',
+        type: type,
+        description: description,
+        validationDocumentUrl: '',
+        validationStatus: 'approved',
+        createdAt: now,
+        updatedAt: now,
+      ),
+      user: UserModel(
+        fullName: fullName,
+        email: '',
+        phone: '',
+        cpfDocument: '',
+        imageUrl: imageUrl,
+        termsAccepted: true,
+        role: UserRole.professional,
+        status: UserStatus.active,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+  }
+
   String get initials => fullName
       .split(RegExp(r'\s+'))
       .where((p) => p.length > 2)
@@ -75,8 +112,9 @@ class PublicProfessional {
 }
 
 /// Página aberta, sem login: app.pablife.com.br/profissionais.
-/// "Agendar" leva ao cadastro (ou login) e lembra o profissional escolhido;
-/// depois de entrar, o app abre o perfil dele.
+/// "Ver horários" mostra os horários livres; ao escolher um, a pessoa vai ao
+/// cadastro (ou login) e o app lembra a escolha: depois do plano ativo, marca
+/// a consulta sozinho.
 class PublicProfessionalsPage extends StatefulWidget {
   const PublicProfessionalsPage({super.key});
 
@@ -126,11 +164,42 @@ class _PublicProfessionalsPageState extends State<PublicProfessionalsPage> {
     }
   }
 
+  /// Sem profissional: só entrar/criar conta e depois ver a lista.
   Future<void> _book(PublicProfessional? p) async {
-    await EntryIntent.save(
-      p == null ? EntryIntent.list : EntryIntent.professional(p.id),
-    );
+    if (p != null) return _pickTime(p);
+    await EntryIntent.save(EntryIntent.list);
     Get.toNamed(EmailInputPage.route);
+  }
+
+  /// Escolher o horário na mesma tela de agendamento do app. Ao continuar,
+  /// guarda profissional e horário e segue para o cadastro/login; depois do
+  /// plano ativo, o app marca a consulta.
+  Future<void> _pickTime(PublicProfessional p) async {
+    final controller = BookingController.guest(
+      p.asProfessionalWithUser(),
+      loadSlots: () async {
+        final rows = await Supabase.instance.client.rpc(
+          'public_professional_slots',
+          params: {'p_professional_id': p.id},
+        );
+        return [
+          for (final r in (rows as List))
+            ProfessionalScheduleSlot.fromViewMap(r as Map<String, dynamic>),
+        ];
+      },
+      onChoose: (slot) async {
+        await EntryIntent.save(
+          EntryIntent.slot(
+            professionalId: p.id,
+            professionalName: p.fullName,
+            timeId: slot.id,
+            start: slot.startAt,
+          ),
+        );
+        Get.toNamed(EmailInputPage.route);
+      },
+    );
+    await BookingPage.openForGuest(controller);
   }
 
   List<PublicProfessional> get _visible => [
@@ -426,7 +495,7 @@ class _PublicProfessionalCard extends StatelessWidget {
                 ),
               ),
               child: const Text(
-                'Agendar',
+                'Ver horários',
                 style: TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
